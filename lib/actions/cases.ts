@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import {
+  CaseCloseSchema,
   CaseCreateSchema,
   CaseFormState,
   CaseUpdateSchema,
@@ -132,6 +133,8 @@ export async function updateCase(
     changes.push("owner reassigned");
   }
 
+  const becomingClosed = status === "closed" && existing.status !== "closed";
+
   try {
     await prisma.$transaction([
       prisma.case.update({
@@ -141,22 +144,92 @@ export async function updateCase(
           resultIssuedAt: new Date(resultIssuedAt),
           status: status as CaseStatus,
           ownerId: nextOwnerId || null,
+          ...(becomingClosed
+            ? {
+                closedById: user.id,
+                closureNote:
+                  existing.closureNote ??
+                  "Closed via case edit (soft delete).",
+              }
+            : {}),
         },
       }),
       prisma.timelineEvent.create({
         data: {
           caseId,
-          type: "case_updated",
+          type: becomingClosed ? "case_closed" : "case_updated",
           message:
-            changes.length > 0
-              ? `Case updated: ${changes.join("; ")}.`
-              : "Case saved with no field changes.",
+            becomingClosed
+              ? `Case soft-deleted (closed) by ${user.name}.`
+              : changes.length > 0
+                ? `Case updated: ${changes.join("; ")}.`
+                : "Case saved with no field changes.",
           createdById: user.id,
         },
       }),
     ]);
   } catch {
     return { message: "Database Error: Failed to update case." };
+  }
+
+  revalidatePath("/cases");
+  revalidatePath(`/cases/${caseId}`);
+  redirect(`/cases/${caseId}`);
+}
+
+/** Soft-delete: keeps the row, marks status closed with note + closedBy. */
+export async function closeCase(
+  caseId: string,
+  _prevState: CaseFormState,
+  formData: FormData
+): Promise<CaseFormState> {
+  const user = await requireSession();
+
+  const existing = await prisma.case.findUnique({ where: { id: caseId } });
+  if (!existing) {
+    return { message: "Case not found." };
+  }
+
+  if (!(await canAccessCase(existing.ownerId, user))) {
+    return { message: "You are not authorized to close this case." };
+  }
+
+  if (existing.status === "closed") {
+    return { message: "This case is already closed." };
+  }
+
+  const parsed = CaseCloseSchema.safeParse({
+    closureNote: formData.get("closureNote"),
+  });
+
+  if (!parsed.success) {
+    return {
+      errors: parsed.error.flatten().fieldErrors,
+      message: "Missing or invalid fields. Failed to close case.",
+    };
+  }
+
+  try {
+    await prisma.$transaction([
+      prisma.case.update({
+        where: { id: caseId },
+        data: {
+          status: "closed",
+          closureNote: parsed.data.closureNote,
+          closedById: user.id,
+        },
+      }),
+      prisma.timelineEvent.create({
+        data: {
+          caseId,
+          type: "case_closed",
+          message: `Case soft-deleted (closed): ${parsed.data.closureNote}`,
+          createdById: user.id,
+        },
+      }),
+    ]);
+  } catch {
+    return { message: "Database Error: Failed to close case." };
   }
 
   revalidatePath("/cases");

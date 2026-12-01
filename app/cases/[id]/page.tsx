@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import CloseCaseForm from "@/components/CloseCaseForm";
 import { canAccessCase, getCaseDetail } from "@/lib/cases-db";
 import {
   CASE_STATUS_LABELS,
@@ -76,6 +77,19 @@ export default async function CaseDetailPage(props: {
               : "Unassigned"}
           </p>
         </div>
+        {caseItem.status === "closed" ? (
+          <div className="sm:col-span-2">
+            <h2 className="text-sm font-medium text-[#6B7280]">
+              Soft-delete / closure
+            </h2>
+            <p className="mt-1 text-sm text-[#1F2933]">
+              {caseItem.closureNote ?? "Closed"}
+              {caseItem.closedBy
+                ? ` · by ${caseItem.closedBy.name}`
+                : ""}
+            </p>
+          </div>
+        ) : null}
       </section>
 
       <section className="mb-8">
@@ -104,7 +118,11 @@ export default async function CaseDetailPage(props: {
         )}
       </section>
 
-      <section>
+      {caseItem.status !== "closed" ? (
+        <CloseCaseForm caseId={caseItem.id} />
+      ) : null}
+
+      <section className="mt-8">
         <h2 className="mb-3 text-xl font-semibold text-[#1F2933]">Referrals</h2>
         {caseItem.referrals.length === 0 ? (
           <p className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-sm text-[#6B7280]">

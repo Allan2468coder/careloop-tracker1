@@ -28,7 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { email: email.toLowerCase() },
         });
 
-        if (!user?.passwordHash) {
+        if (!user?.passwordHash || user.deactivatedAt) {
           return null;
         }
 

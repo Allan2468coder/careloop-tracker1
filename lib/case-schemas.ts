@@ -33,12 +33,21 @@ export const CaseUpdateSchema = z.object({
   ownerId: z.string().trim().optional(),
 });
 
+export const CaseCloseSchema = z.object({
+  closureNote: z
+    .string()
+    .trim()
+    .min(10, "Closure note must be at least 10 characters.")
+    .max(500, "Closure note is too long."),
+});
+
 export type CaseFormState = {
   errors?: {
     patientCode?: string[];
     resultIssuedAt?: string[];
     ownerId?: string[];
     status?: string[];
+    closureNote?: string[];
   };
   message?: string | null;
 };

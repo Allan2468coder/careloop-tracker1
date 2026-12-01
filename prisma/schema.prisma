@@ -37,6 +37,7 @@ model User {
   passwordHash  String?
   role          Role      @default(clinician)
   org           String?
+  deactivatedAt DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

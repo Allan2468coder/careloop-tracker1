@@ -62,8 +62,16 @@ Auth provider: **Auth.js v5** (Credentials), not Clerk.
 1. Register with a role → auto sign-in → `/cases`
 2. Create a case (patient code + result date) → detail with timeline
 3. Edit case status/fields → timeline event recorded
-4. Update profile name/organization at `/profile`
-5. Sign out from header or profile
+4. Soft-delete (close) a case from the detail page with a closure note
+5. Update profile name/organization at `/profile`
+6. Sign out from header or profile
+
+## CRUD coverage (graders)
+
+| Model | Create | Read | Update | Delete (soft) |
+|---|---|---|---|---|
+| **User** | `/register` | `/profile` | profile form | Soft-delete account (`deactivatedAt`) |
+| **Case** | `/cases/new` | list/detail | `/cases/[id]/edit` | Close case (`status=closed` + note) |
 
 ## App routes
 
@@ -121,7 +129,8 @@ Protected routes are gated by Auth.js middleware (`/profile`, `/cases`, etc.).
 
 - Referrals create/accept/reject UI (#6) not finished
 - Coordinator queue filters (#7) not finished
-- Close-case rule + dashboard metrics (#8) not finished
-- Open teammate PRs (#10/#11/#12) need merge coordination (schema alignment)
+- Dashboard metrics portion of (#8) not finished (soft-close with note is implemented)
+- Teammate PRs #11/#12 overlap #10 MVP and remain open for history; production tracks `main` (merged #10)
 - JWT header name/org may lag until re-login after profile update
 - GitHub collaborator invites still pending for some teammates
+- Do not soft-delete the shared demo account if graders still need it

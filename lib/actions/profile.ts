@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 import {
   ProfileFormState,
   ProfileUpdateSchema,
@@ -50,4 +50,20 @@ export async function updateProfile(
     message: null,
     success: "Profile updated. Sign out and back in to refresh the header name.",
   };
+}
+
+/** Soft-delete for User: keeps the row, blocks future sign-in. */
+export async function deactivateAccount() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return;
+  }
+
+  await prisma.user.update({
+    where: { id: session.user.id },
+    data: { deactivatedAt: new Date() },
+  });
+
+  revalidatePath("/");
+  await signOut({ redirectTo: "/login" });
 }
