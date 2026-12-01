@@ -38,7 +38,7 @@ export default async function Header() {
               </Link>
               <Link
                 href="/register"
-                className="rounded-md bg-[#E07A5F] px-3 py-1.5 font-medium text-white hover:bg-[#d56c52]"
+                className="rounded-md bg-[#8B3A2A] px-3 py-1.5 font-medium text-white hover:bg-[#7A3224]"
               >
                 Register
               </Link>
