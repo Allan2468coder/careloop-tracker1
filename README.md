@@ -2,7 +2,7 @@
 
 CareLoop Tracker follows a screening result from the day it is issued until the patient has been treated or the case is closed. Each case has one named owner; overdue, rejected, and unassigned work is listed for coordinators to chase.
 
-**Live demo:** _set after Vercel deploy_  
+**Live demo:** https://careloop-tracker.vercel.app  
 **Repository:** https://github.com/Lendherm/careloop-tracker  
 **Project board:** https://github.com/users/Lendherm/projects/1
 
