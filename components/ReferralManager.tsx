@@ -371,8 +371,13 @@ export default function ReferralManager({
     caseStatus === "open";
 
   return (
-    <section className="mt-8">
-      <h2 className="mb-3 text-xl font-semibold text-[#1F2933]">Referrals</h2>
+    <section aria-labelledby="referrals-heading" className="mt-8">
+      <h2
+        id="referrals-heading"
+        className="mb-3 text-xl font-semibold text-[#1F2933]"
+      >
+        Referrals
+      </h2>
       {canSendReferral && !hasPendingReferral ? (
         recipients.length > 0 ? (
           <CreateReferralForm caseId={caseId} recipients={recipients} />

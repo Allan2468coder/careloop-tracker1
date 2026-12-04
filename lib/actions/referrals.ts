@@ -22,7 +22,6 @@ async function getClinicianId() {
 function revalidateReferralViews(caseId: string) {
   revalidatePath(`/cases/${caseId}`);
   revalidatePath("/cases");
-  revalidatePath("/api/cases");
 }
 
 function actionFailure(error: unknown, context: string): ReferralFormState {
@@ -111,6 +110,16 @@ export async function createReferral(
         if (pendingReferral) {
           throw new ReferralActionError(
             "This case already has a pending referral."
+          );
+        }
+
+        const updatedCase = await tx.case.updateMany({
+          where: { id: caseId, ownerId: userId, status: "open" },
+          data: { status: "referred" },
+        });
+        if (updatedCase.count !== 1) {
+          throw new ReferralActionError(
+            "The case has changed and a referral could not be sent."
           );
         }
 
@@ -285,7 +294,7 @@ export async function respondToReferral(
 
       if (decision === "accepted") {
         if (
-          referral.case.status !== "open" ||
+          !["open", "referred"].includes(referral.case.status) ||
           referral.case.ownerId !== referral.fromUserId
         ) {
           throw new ReferralActionError(
@@ -297,13 +306,27 @@ export async function respondToReferral(
           where: {
             id: referral.caseId,
             ownerId: referral.fromUserId,
-            status: "open",
+            status: { in: ["open", "referred"] },
           },
-          data: { ownerId: userId },
+          data: { ownerId: userId, status: "open" },
         });
         if (transferred.count !== 1) {
           throw new ReferralActionError(
             "The case has changed and this referral can no longer be accepted."
+          );
+        }
+      } else if (referral.case.status === "referred") {
+        const reopened = await tx.case.updateMany({
+          where: {
+            id: referral.caseId,
+            ownerId: referral.fromUserId,
+            status: "referred",
+          },
+          data: { status: "open" },
+        });
+        if (reopened.count !== 1) {
+          throw new ReferralActionError(
+            "The case has changed and this referral can no longer be rejected."
           );
         }
       }
@@ -354,6 +377,7 @@ export async function cancelReferral(
           caseId: true,
           fromUserId: true,
           toUser: { select: { name: true } },
+          case: { select: { ownerId: true, status: true } },
         },
       });
       if (!referral) {
@@ -373,6 +397,22 @@ export async function cancelReferral(
         throw new ReferralActionError(
           "Only pending referrals can be cancelled."
         );
+      }
+
+      if (referral.case.status === "referred") {
+        const reopened = await tx.case.updateMany({
+          where: {
+            id: referral.caseId,
+            ownerId: userId,
+            status: "referred",
+          },
+          data: { status: "open" },
+        });
+        if (reopened.count !== 1) {
+          throw new ReferralActionError(
+            "The case has changed and this referral can no longer be cancelled."
+          );
+        }
       }
 
       await tx.timelineEvent.create({
